@@ -53,7 +53,7 @@ const nextConfig = {
       },
     ]
   },
-  output: 'standalone',
+  output: process.env.VERCEL ? undefined : 'standalone',
   webpack: (config, { isServer }) => {
     return config
   },
