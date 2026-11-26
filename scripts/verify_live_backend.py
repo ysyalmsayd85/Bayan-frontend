@@ -99,9 +99,10 @@ rate_limit()
 # ── Register User A ──
 section("Register & Auth")
 import random
+import secrets
 suffix = random.randint(10000, 99999)
 email_a = f"fe-test+verify{suffix}@example.com"
-password = "TestPass123!"
+password = secrets.token_urlsafe(12)
 name_a = "Verify User A"
 
 r = client.post(f"{API}/auth/register", json={
@@ -140,7 +141,7 @@ rate_limit()
 # Wrong password
 r = client.post(f"{API}/auth/login", json={
     "email": email_a,
-    "password": "WrongPass999!"
+    "password": secrets.token_urlsafe(13)
 })
 check("Login (wrong password) → 403", r.status_code, 403)
 rate_limit()

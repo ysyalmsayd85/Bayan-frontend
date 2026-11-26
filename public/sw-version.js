@@ -1,1 +1,1 @@
-self.CACHE_VERSION = 'bayan-2026-10-13-f524f3c'
+self.CACHE_VERSION = 'bayan-2026-11-26-122947a'

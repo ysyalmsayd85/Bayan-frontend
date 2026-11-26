@@ -11,6 +11,8 @@ export default defineConfig([
       '**/.next/**',
       '**/dist/**',
       '**/coverage/**',
+      '**/.opencode/**',
+      '**/floorplan/**',
       '**/*.d.ts',
       'next.config.mjs',
       'postcss.config.mjs',
