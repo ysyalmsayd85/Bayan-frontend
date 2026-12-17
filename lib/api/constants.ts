@@ -1,5 +1,20 @@
-export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000/api/v1'
+// HTTP API base.
+// - Recommended (production / cross-origin deployments): set
+//   NEXT_PUBLIC_API_BASE_URL=/api/v1 and configure the Next.js rewrite proxy
+//   (BACKEND_ORIGIN) so auth cookies become first-party (BFF).
+// - Legacy cross-origin mode: set an absolute backend URL (requires
+//   SameSite=None + Secure cookies and CORS allowlist on the backend).
+// - Local dev default: http://localhost:8000/api/v1 (direct to backend).
+const _rawApiBase = (process.env.NEXT_PUBLIC_API_BASE_URL || '').trim()
+const _defaultApiBase = process.env.NODE_ENV === 'production' ? '/api/v1' : 'http://localhost:8000/api/v1'
+export const API_BASE_URL = _rawApiBase || _defaultApiBase
+
+// Absolute backend origin for non-proxy channels (WebSocket). Falls back to the
+// API base when it is absolute.
+export const BACKEND_ORIGIN = (
+  process.env.NEXT_PUBLIC_BACKEND_ORIGIN ||
+  (_rawApiBase.startsWith('http://') || _rawApiBase.startsWith('https://') ? _rawApiBase : '')
+).trim().replace(/\/$/, '')
 
 // Stage 5.4: VAPID public key the browser uses to create a Web Push
 // subscription. Pair it with the backend's VAPID_PRIVATE_KEY. Empty by
@@ -13,6 +28,8 @@ export const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || ''
 export function validateApiBaseUrl(url: string): string | null {
   const u = (url || '').trim()
   if (!u) return 'NEXT_PUBLIC_API_BASE_URL is empty'
+  // Same-origin proxy mode is the preferred production configuration.
+  if (u.startsWith('/')) return null
   if (/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?/i.test(u)) {
     return `NEXT_PUBLIC_API_BASE_URL points at localhost (${u})`
   }
@@ -23,7 +40,7 @@ if (process.env.NEXT_PUBLIC_ENV === 'production') {
   const problem = validateApiBaseUrl(API_BASE_URL)
   if (problem) {
     throw new Error(
-      `[bayan] ${problem}. Set NEXT_PUBLIC_API_BASE_URL to the deployed backend URL before building for production.`,
+      `[bayan] ${problem}. Set NEXT_PUBLIC_API_BASE_URL to '/api/v1' (recommended same-origin proxy) or a deployed https backend URL before building for production.`,
     )
   }
 }

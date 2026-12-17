@@ -32,6 +32,7 @@ vi.mock('@/lib/api/client', () => ({
 
 vi.mock('@/lib/api/constants', () => ({
   API_BASE_URL: 'http://localhost:8000/api/v1',
+  BACKEND_ORIGIN: '',
 }))
 
 import { getAccessToken } from '@/lib/api/client'

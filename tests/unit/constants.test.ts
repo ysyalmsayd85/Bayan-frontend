@@ -7,7 +7,7 @@ import {
 
 describe('lib/api/constants', () => {
   it('exposes a base URL', () => {
-    expect(API_BASE_URL).toMatch(/^https?:\/\//)
+    expect(API_BASE_URL).toMatch(/^(\/api\/v1|https?:\/\/)/)
   })
 
   it('flags an empty base URL', () => {

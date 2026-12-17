@@ -1,6 +1,6 @@
 'use client'
 
-import { API_BASE_URL } from './constants'
+import { API_BASE_URL, BACKEND_ORIGIN } from './constants'
 import { getAccessToken } from './client'
 
 type MessageHandler = (data: Record<string, unknown>) => void
@@ -27,7 +27,10 @@ class BayanWebSocket {
     this.intentionalClose = false
     this.notifyStatus('connecting')
 
-    const parsed = new URL(API_BASE_URL)
+    // Prefer explicit backend origin for WS (works in same-origin API proxy mode).
+    // Fallback: derive from absolute API_BASE_URL, else use current origin.
+    const wsOriginSource = BACKEND_ORIGIN || (API_BASE_URL.startsWith('http') ? API_BASE_URL : window.location.origin)
+    const parsed = new URL(wsOriginSource)
     parsed.protocol = parsed.protocol === 'https:' ? 'wss:' : 'ws:'
     // R11 [BE contract]: the access token must NOT appear in the handshake URL
     // (proxy/access-log leakage). The server instead requires the FIRST frame

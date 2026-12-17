@@ -100,7 +100,7 @@ function AuthPageContent({ googleClientId, redirect }: { googleClientId?: string
           toast.error(t('auth.google_verification_failed'))
           return
         }
-        googleLogin(idToken)
+        googleLogin(idToken, redirectTo)
       }
     }
   }, [googleLogin, googleClientId, t])

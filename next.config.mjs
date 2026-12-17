@@ -6,9 +6,28 @@ const withBundleAnalyzer = createBundleAnalyzer({
   enabled: process.env.ANALYZE === 'true',
 })
 
+const backendOrigin = (process.env.BACKEND_ORIGIN || process.env.API_PROXY_TARGET || '').replace(/\/$/, '')
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  async rewrites() {
+    if (!backendOrigin) return []
+    return [
+      {
+        source: '/api/v1/:path*',
+        destination: `${backendOrigin}/api/v1/:path*`,
+      },
+      {
+        source: '/health/:path*',
+        destination: `${backendOrigin}/health/:path*`,
+      },
+      {
+        source: '/health',
+        destination: `${backendOrigin}/health`,
+      },
+    ]
+  },
   images: {
     unoptimized: false,
     formats: ['image/avif', 'image/webp'],

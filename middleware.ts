@@ -8,6 +8,22 @@ import { detectLanguageFromAcceptLanguage } from '@/lib/i18n/detect-language'
 // flag and is reached from the reader's "Start Review" flow, both authenticated.
 const protectedRoutes = ['/', '/explore', '/billing', '/library', '/profile', '/requests', '/reviews', '/vocabulary', '/admin']
 
+// Cross-origin deployments (frontend on Vercel, backend on a different origin)
+// cannot share the backend's httpOnly refresh cookie with the frontend domain,
+// so middleware cannot observe it. In that case the frontend relies on the
+// client-side auth store (Bearer access token in memory + silent refresh) and
+// the backend's own authorization. Opt into server-side cookie gating ONLY when
+// the refresh cookie is first-party (same-origin / BFF proxy mode).
+function isMiddlewareCookieAuthEnabled(): boolean {
+  // Explicit override wins.
+  const explicit = process.env.AUTH_MIDDLEWARE_COOKIE_GATE
+  if (explicit === 'true') return true
+  if (explicit === 'false') return false
+  // Default: enable only when the browser talks to a same-origin API (proxy/BFF).
+  const raw = (process.env.NEXT_PUBLIC_API_BASE_URL || '').trim()
+  return raw === '' || raw.startsWith('/')
+}
+
 const publicRoutes = ['/auth', '/bayan', '/discover', '/design-system', '/publish']
 
 const LANGUAGE_COOKIE = 'bayan_language'
@@ -87,7 +103,14 @@ export function middleware(request: NextRequest) {
   // the Arabic UI by default. The layout reads the same cookie (or falls back
   // to the identical header detection), keeping SSR and hydration consistent.
   let response: NextResponse
-  if (!isProtectedRoute(pathname) || request.cookies.get(REFRESH_COOKIE)?.value) {
+  // C-009 / R7: When cookie-gating is enabled (same-origin/BFF mode), gate on
+  // the long-lived httpOnly bayan_refresh cookie (Path=/, 30 days). In
+  // cross-origin deployments the backend cookie is on a different domain and is
+  // invisible to frontend middleware, so cookie-gating is disabled and the
+  // client-side auth store + backend authorization are authoritative.
+  const cookieGate = isMiddlewareCookieAuthEnabled()
+  const hasRefreshCookie = !!request.cookies.get(REFRESH_COOKIE)?.value
+  if (!isProtectedRoute(pathname) || (cookieGate && hasRefreshCookie) || !cookieGate) {
     response = NextResponse.next()
   } else {
     const authUrl = new URL('/auth', request.url)
@@ -96,6 +119,13 @@ export function middleware(request: NextRequest) {
       authUrl.searchParams.set('redirect', pathname)
     }
     response = NextResponse.redirect(authUrl)
+  }
+
+  // If the user is already authenticated (has refresh cookie) do not show /auth.
+  if (cookieGate && hasRefreshCookie && pathname.startsWith('/auth')) {
+    const redirect = request.nextUrl.searchParams.get('redirect')
+    const safe = redirect && redirect.startsWith('/') && !redirect.startsWith('//') ? redirect : '/'
+    response = NextResponse.redirect(new URL(safe, request.url))
   }
 
   // ── H-3: nonce-based CSP ─────────────────────────────────────────────────
